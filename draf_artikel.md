@@ -253,23 +253,55 @@ Lebih lanjut, temuan perbaikan *bug* pra-*profiling* pada sinkronisasi `SharedPr
 
 ---
 
-### Catatan Daftar Referensi Sementara (Terkutip di Bab 1, Bab 2, & Bab 3)
-* `[1]` A. Z. Syarof, E. D. Astuti, and M. F. Asnawi, "Aplikasi Sistem Pakar Penentu Hukum Darah Kewanitaan dengan Menggunakan Metode Forward Chaining," *J. Econ. Bus. Eng. (JEBE)*, vol. 3, no. 2, pp. 311–320, Apr. 2022.
-* `[2]` D. A. Rizki, Supriyono, F. Wibowo, and M. Hamka, "Sistem Pemantau Siklus Haid Sebagai Media Manajemen Kesehatan Reproduksi Menggunakan Metode Forward Chaining dan Certainty Factor," *Bull. Comput. Sci. Res.*, vol. 6, no. 3, pp. 920–930, Apr. 2026.
-* `[3]` F. A. Bachtiar, R. I. Rokhmawati, F. Pradana, and I. Y. Habibie, "Evaluasi Usability Aplikasi Elektronik-Kesehatan Ibu dan Anak (e-KIA)," *J. Teknol. Inf. dan Ilmu Komput. (JTIIK)*, vol. 8, no. 6, pp. 1277–1286, Dec. 2021.
-* `[4]` A. Kusumaningtyas and Prihandoko, "Evaluasi Layanan Kesehatan Aplikasi Depok Single Window dengan Metode System Usability Scale dan Heuristic Evaluation," *J. Teknol. Inf. dan Ilmu Komput. (JTIIK)*, vol. 11, no. 1, pp. 167–174, Feb. 2024.
-* `[5]` G. S. Mahendra and I. K. A. Asmarajaya, "Evaluation Using Black Box Testing and System Usability Scale in the Kidung Sekar Madya Application," *Sinkron: J. dan Penelit. Tek. Inform.*, vol. 6, no. 4, pp. 2292–2302, Oct. 2022.
-* `[6]` N. F. Kartika and D. Priyawati, "Pengembangan Sistem Absensi Mobile Berbasis Flutter dengan QR Code dan GPS," *J. Sist. Komput. dan Inform. (JSON)*, vol. 7, no. 4, pp. 1255–1266, Jun. 2026.
-* `[7]` Novita and H. Magdalena, "DTUF-PS: A Design Thinking-Based Usability Framework for Android Harvest Monitoring in Oil Palm Plantations," *Sinkron: J. dan Penelit. Tek. Inform.*, vol. 10, no. 3, pp. 1580–1590, Jul. 2026.
-* `[8]` I. N. G. A. Y. Putra, I. M. Candiasa, and L. J. E. Dewi, "Usability Evaluation of SIDUMAS Badung Using Think Aloud, Heuristic Evaluation and SUS," *Sinkron: J. dan Penelit. Tek. Inform.*, vol. 7, no. 1, pp. 368–379, Jan. 2023.
-* `[9]` Z. Alawi, M. A. Ghofur, N. C. Santi, and H. Audytra, "Usability Evaluation of the PSP Mobile Application Based on User Experience," *Sinkron: J. dan Penelit. Tek. Inform.*, vol. 10, no. 4, pp. 2361–2367, Jul. 2026.
-* `[10]` T. Iffatunadia, R. A. Sukamto, and A. Wahyudin, "Penerapan Automated Black Box Testing pada Sistem Monitoring Pembangunan Sekolah Menggunakan Katalon Studio," *J. Sist. Komput. dan Inform. (JSON)*, vol. 8, no. 1, pp. 251–263, Sep. 2026.
-* `[11]` M. R. Maulana, E. B. Susanto, and P. A. Christianto, "Pengujian Black Box dengan Teknik Equivalence Partitioning pada Aplikasi Monitoring Pemberian Obat Filariasis Berbasis Android," *KLIK: Kajian Ilmiah Informatika dan Komputer*, vol. 4, no. 4, pp. 2179–2187, Feb. 2024.
-* `[12]` P. Ratwiyanti, A. Ismono, and A. D. Rahmani, "Implementation of Equivalence Partitioning Techniques and ISO/IEC 25010 Functional Suitability Standards for Testing SCM Applications in Small-Scale Automotive Industries," *Edu Komputika J.*, vol. 11, no. 2, pp. 147–156, Dec. 2024.
-* `[13]` M. Nasir et al., "Implementasi Equivalence Partitioning Testing pada Fitur Booking dan Jadwal Website Praktik Gigi Mandiri drg. Susilawati," *STRING (Satuan Tulisan Riset dan Inovasi Teknologi)*, vol. 9, no. 3, pp. 371–381, Apr. 2025.
-* `[14]` C. E. E. S. Putri and A. Susanto, "Feasibility Analysis of Bengkel Koding Website Using Black Box Testing and Boundary Value Analysis," *Sinkron: J. dan Penelit. Tek. Inform.*, vol. 8, no. 2, pp. 764–776, Apr. 2024.
-* `[15]` M. S. R. Langit, A. Voutama, and A. A. Ridha, "Black Box Testing pada Website Sistem Perpustakaan Menggunakan Metode Equivalence Partitioning dan Analisis Boundary Value," *STRING (Satuan Tulisan Riset dan Inovasi Teknologi)*, vol. 8, no. 3, pp. 355–364, Apr. 2024.
-* `[16]` C. D. Megawati, N. D. Miwa, and B. R. P. D. Palevi, "Black Box Testing of the 'Hybrid Engine' Application Using Boundary Value Analysis Technique," *Sinkron: J. dan Penelit. Tek. Inform.*, vol. 7, no. 2, pp. 923–938, Apr. 2023.
-* `[17]` N. P. Saputra and N. R. D. P. Astuti, "Penerapan Metode Extreme Programming dalam Aplikasi E-Rapor Kurikulum 2013 Berbasis Web," *KLIK: Kajian Ilmiah Informatika dan Komputer*, vol. 4, no. 1, pp. 574–582, Aug. 2023.
-* `[18]` R. A. Malik and M. R. Frimadani, "UI/UX Analysis and Design Development of Less-ON Digital Startup Prototype by Using Lean UX," *Jurnal RESTI (Rekayasa Sistem dan Teknologi Informasi)*, vol. 6, no. 6, pp. 958–965, Dec. 2022.
-* `[TODO: Sitasi TF-IDF]` — Referensi algoritma TF-IDF, *Cosine Similarity*, dan metrik evaluasi *Information Retrieval* (akan ditambahkan pada tahap finalisasi daftar pustaka).
+## 4. KESIMPULAN
+
+Penelitian ini telah berhasil merancang, membangun, dan mengevaluasi kinerja aplikasi seluler Android **mySiklus** sebagai asisten pencatatan masa suci serta sistem temu kembali informasi panduan fikih darah wanita berdasarkan Mazhab Syafi'i. Melalui penerapan arsitektur *Clean Feature-First* pada *framework* Flutter dengan manajemen *state* Riverpod, mekanisme penyimpanan *offline-first* `SharedPreferences` yang tersinkronisasi ke *backend* Supabase PostgreSQL berfitur *Row Level Security* (RLS), serta perbaikan *bug* kritis *race condition* pada fitur *Reset Cache* dan logika *fallback* tanggal mulai haid, seluruh alur pencatatan siklus dan tampilan kalender *read-only* terbukti berjalan konsisten tanpa kehilangan integritas data. Implementasi mesin pencari NLP lokal di sisi klien yang menggabungkan pra-pemrosesan bahasa Indonesia, pembobotan TF-IDF, dan *Cosine Similarity* terhadap 12 artikel fikih terkurasi juga menunjukkan performa yang sangat responsif dan akurat, dengan rata-rata *latency* 0,183 ms, *Top-1 Accuracy* (*Hit@1*) sebesar 88,24%, *Macro Recall* sebesar 97,06%, *Macro F1-Score* 0,4941 dari batas atas teoritis 0,5000, serta ketepatan *Zero-Match Handling* sebesar 100% pada kueri di luar domain. Selain itu, hasil *profiling* langsung pada perangkat fisik Vivo V2110 dalam mode *profile build* menggunakan Flutter DevTools membuktikan kelancaran *rendering* antarmuka yang stabil pada 59 FPS dengan nol *jank frame* pada sesi navigasi aktif serta efisiensi memori yang sangat baik (*RSS* stabil di kisaran ~215–225 MB dan *Dart Heap* ~20–35 MB) tanpa ditemukan adanya kebocoran memori (*memory leak*).
+
+Meskipun demikian, penelitian ini masih memiliki beberapa keterbatasan yang perlu diperhatikan. Korpus fikih yang diuji baru mencakup 12 artikel inti, mesin pencari belum dilengkapi kamus sinonim istilah fikih sehingga dua kueri bernuansa umum belum menempati peringkat teratas (*Top-1*), serta evaluasi penerimaan pengguna menggunakan *System Usability Scale* (SUS) belum dilaksanakan secara langsung kepada responden. Oleh karena itu, penelitian lanjutan disarankan untuk menambahkan kamus sinonim dan pemetaan istilah fikih wanita beserta ambang batas *threshold* dinamis, memperluas jumlah artikel fikih terkurasi disertai pengukuran ulang *benchmark* performa, serta melaksanakan pengujian *usability* (SUS) dengan melibatkan 20–30 responden muslimah guna memvalidasi kemudahan penggunaan dan kejelasan informasi masa suci di lapangan.
+
+---
+
+## REFERENCES
+
+[1] A. Z. Syarof, E. D. Astuti, and M. F. Asnawi, "Aplikasi Sistem Pakar Penentu Hukum Darah Kewanitaan dengan Menggunakan Metode Forward Chaining," *Journal of Economic, Business and Engineering (JEBE)*, vol. 3, no. 2, pp. 311–320, Apr. 2022.
+
+[2] D. A. Rizki, Supriyono, F. Wibowo, and M. Hamka, "Sistem Pemantau Siklus Haid Sebagai Media Manajemen Kesehatan Reproduksi Menggunakan Metode Forward Chaining dan Certainty Factor," *Bulletin of Computer Science Research*, vol. 6, no. 3, pp. 920–930, Apr. 2026, doi: 10.47065/bulletincsr.v6i3.1064.
+
+[3] F. A. Bachtiar, R. I. Rokhmawati, F. Pradana, and I. Y. Habibie, "Evaluasi Usability Aplikasi Elektronik-Kesehatan Ibu dan Anak (e-KIA)," *Jurnal Teknologi Informasi dan Ilmu Komputer (JTIIK)*, vol. 8, no. 6, pp. 1277–1286, Dec. 2021, doi: 10.25126/jtiik.202184426.
+
+[4] A. Kusumaningtyas and Prihandoko, "Evaluasi Layanan Kesehatan Aplikasi Depok Single Window dengan Metode System Usability Scale dan Heuristic Evaluation," *Jurnal Teknologi Informasi dan Ilmu Komputer (JTIIK)*, vol. 11, no. 1, pp. 167–174, Feb. 2024, doi: 10.25126/jtiik.20241117714.
+
+[5] G. S. Mahendra and I. K. A. Asmarajaya, "Evaluation Using Black Box Testing and System Usability Scale in the Kidung Sekar Madya Application," *Sinkron: Jurnal dan Penelitian Teknik Informatika*, vol. 6, no. 4, pp. 2292–2302, Oct. 2022, doi: 10.33395/sinkron.v7i4.11755.
+
+[6] N. F. Kartika and D. Priyawati, "Pengembangan Sistem Absensi Mobile Berbasis Flutter dengan QR Code dan GPS," *Jurnal Sistem Komputer dan Informatika (JSON)*, vol. 7, no. 4, pp. 1255–1266, Jun. 2026, doi: 10.30865/json.v7i4.9687.
+
+[7] Novita and H. Magdalena, "DTUF-PS: A Design Thinking-Based Usability Framework for Android Harvest Monitoring in Oil Palm Plantations," *Sinkron: Jurnal dan Penelitian Teknik Informatika*, vol. 10, no. 3, pp. 1580–1590, Jul. 2026, doi: 10.33395/sinkron.v10i3.16092.
+
+[8] I. N. G. A. Y. Putra, I. M. Candiasa, and L. J. E. Dewi, "Usability Evaluation of SIDUMAS Badung Using Think Aloud, Heuristic Evaluation and SUS," *Sinkron: Jurnal dan Penelitian Teknik Informatika*, vol. 7, no. 1, pp. 368–379, Jan. 2023, doi: 10.33395/sinkron.v8i1.12034.
+
+[9] Z. Alawi, M. A. Ghofur, N. C. Santi, and H. Audytra, "Usability Evaluation of the PSP Mobile Application Based on User Experience," *Sinkron: Jurnal dan Penelitian Teknik Informatika*, vol. 10, no. 4, pp. 2361–2367, Jul. 2026, doi: 10.33395/sinkron.v10i4.16784.
+
+[10] T. Iffatunadia, R. A. Sukamto, and A. Wahyudin, "Penerapan Automated Black Box Testing pada Sistem Monitoring Pembangunan Sekolah Menggunakan Katalon Studio," *Jurnal Sistem Komputer dan Informatika (JSON)*, vol. 8, no. 1, pp. 251–263, Sep. 2026, doi: 10.30865/json.v8i1.10044.
+
+[11] M. R. Maulana, E. B. Susanto, and P. A. Christianto, "Pengujian Black Box dengan Teknik Equivalence Partitioning pada Aplikasi Monitoring Pemberian Obat Filariasis Berbasis Android," *KLIK: Kajian Ilmiah Informatika dan Komputer*, vol. 4, no. 4, pp. 2179–2187, Feb. 2024, doi: 10.30865/klik.v4i4.1603.
+
+[12] P. Ratwiyanti, A. Ismono, and A. D. Rahmani, "Implementation of Equivalence Partitioning Techniques and ISO/IEC 25010 Functional Suitability Standards for Testing SCM Applications in Small-Scale Automotive Industries," *Edu Komputika Journal*, vol. 11, no. 2, pp. 147–156, Dec. 2024.
+
+[13] M. Nasir, K. M. Halimi, T. A. Putri, M. R. Maryadi, R. A. H. Pradipta, H. N. Matouq, and A. Wicaksono, "Implementasi Equivalence Partitioning Testing pada Fitur Booking dan Jadwal Website Praktik Gigi Mandiri drg. Susilawati," *STRING (Satuan Tulisan Riset dan Inovasi Teknologi)*, vol. 9, no. 3, pp. 371–381, Apr. 2025.
+
+[14] C. E. E. S. Putri and A. Susanto, "Feasibility Analysis of Bengkel Koding Website Using Black Box Testing and Boundary Value Analysis," *Sinkron: Jurnal dan Penelitian Teknik Informatika*, vol. 8, no. 2, pp. 764–776, Apr. 2024, doi: 10.33395/sinkron.v8i2.13589.
+
+[15] M. S. R. Langit, A. Voutama, and A. A. Ridha, "Black Box Testing pada Website Sistem Perpustakaan Menggunakan Metode Equivalence Partitioning dan Analisis Boundary Value," *STRING (Satuan Tulisan Riset dan Inovasi Teknologi)*, vol. 8, no. 3, pp. 355–364, Apr. 2024.
+
+[16] C. D. Megawati, N. D. Miwa, and B. R. P. D. Palevi, "Black Box Testing of the 'Hybrid Engine' Application Using Boundary Value Analysis Technique," *Sinkron: Jurnal dan Penelitian Teknik Informatika*, vol. 7, no. 2, pp. 923–938, Apr. 2023, doi: 10.33395/sinkron.v8i2.12278.
+
+[17] N. P. Saputra and N. R. D. P. Astuti, "Penerapan Metode Extreme Programming dalam Aplikasi E-Rapor Kurikulum 2013 Berbasis Web," *KLIK: Kajian Ilmiah Informatika dan Komputer*, vol. 4, no. 1, pp. 574–582, Aug. 2023, doi: 10.30865/klik.v4i1.1161.
+
+[18] R. A. Malik and M. R. Frimadani, "UI/UX Analysis and Design Development of Less-ON Digital Startup Prototype by Using Lean UX," *Jurnal RESTI (Rekayasa Sistem dan Teknologi Informasi)*, vol. 6, no. 6, pp. 958–965, Dec. 2022, doi: 10.29207/resti.v6i6.4454.
+
+---
+
+### Daftar Periksa (*Checklist* TODO Sebelum Finalisasi Naskah ke Word)
+1. `[TODO: Sitasi TF-IDF]` — Tambahkan referensi primer (jurnal/prosiding ≤5 tahun) dan/atau buku rujukan mengenai pembobotan **TF-IDF**, ***Cosine Similarity***, dan metrik evaluasi *Information Retrieval* (*Precision, Recall, F1-Score, Hit@1*) untuk menggantikan penanda `[TODO: Sitasi TF-IDF]` pada Bab 1 dan Bab 2.
+2. `[TODO: 2 Buku Sekunder <=10 Tahun]` — Tambahkan minimal **2 buku literatur sekunder** (terbit dalam 10 tahun terakhir, misal buku *Information Retrieval*, Rekayasa Perangkat Lunak, atau Kitab/Buku Fikih Darah Wanita) agar memenuhi syarat komposisi *Template JSON 2023* (`80% literatur primer ≤5 tahun` dan `20% literatur sekunder minimal 2 buku ≤10 tahun`), serta pastikan seluruhnya dikutip di dalam teks artikel.
+3. `[TODO: Gambar & Metadata Penulis]` — Lengkapi nama penulis, afiliasi, email korespondensi, serta masukkan 6 gambar resolusi tinggi (Gambar 1–2 dari diagram alir/arsitektur, Gambar 3 dari 2 foto kalender, Gambar 4 grafik *latency*, dan Gambar 5–6 dari *screenshot* Flutter DevTools) ke dalam berkas Microsoft Word sesuai format *Template JSON 2023*.
