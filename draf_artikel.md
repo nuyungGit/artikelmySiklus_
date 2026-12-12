@@ -35,9 +35,119 @@ Berdasarkan pemetaan penelitian terdahulu tersebut, teridentifikasi adanya kesen
 
 Oleh karena itu, penelitian ini bertujuan untuk merancang dan membangun aplikasi Android **mySiklus** menggunakan arsitektur *Clean Feature-First* pada Flutter dengan manajemen *state* Riverpod, mengimplementasikan mesin pencari NLP lokal (TF-IDF dan *Cosine Similarity*) di sisi klien pada 12 artikel fikih terkurasi, serta mengevaluasi kinerja sistem secara menyeluruh. Evaluasi mencakup pengujian kecepatan (*latency*) dan akurasi temu kembali (menggunakan *Precision*, *Recall*, *F1-Score*, *Top-1 Accuracy*, dan *Zero-Match Handling*) terhadap 20 kueri uji, verifikasi perbaikan *bug* sinkronisasi kalender dan *cache*, serta *profiling* performa *rendering* (FPS) dan efisiensi memori (RSS serta *Dart Heap*) langsung pada perangkat fisik Android melalui Flutter DevTools. Penelitian ini diharapkan dapat menghasilkan asisten digital pencatatan masa suci yang akurat, ringan, responsif secara luring maupun daring, serta memberikan kontribusi empiris bagi pengembangan aplikasi kesehatan islami berbasis *mobile*.
 
+## 2. METODOLOGI PENELITIAN
+
+### 2.1 Tahapan Penelitian
+
+Penelitian ini dilaksanakan melalui lima tahapan sistematis agar perancangan perangkat lunak, implementasi mesin temu kembali informasi, serta pengujian performa berjalan terstruktur dan terukur. Alur tahapan penelitian disajikan pada Gambar 1.
+
+```mermaid
+flowchart LR
+    A["1. Studi Literatur & Kurasi Korpus Fiqh"] --> B["2. Perancangan Arsitektur & Basis Data"]
+    B --> C["3. Implementasi Aplikasi Flutter & Mesin NLP"]
+    C --> D["4. Pengujian NLP, Fungsional, & Profiling Perangkat"]
+    D --> E["5. Analisis Hasil & Rekomendasi"]
+```
+**Gambar 1.** Diagram Alir Tahapan Penelitian
+
+Tahapan penelitian pada Gambar 1 dijabarkan sebagai berikut:
+a. **Studi Literatur dan Kurasi Korpus Fiqh:** Mengkaji penelitian terdahulu terkait sistem pakar darah wanita, arsitektur aplikasi *mobile*, serta metode evaluasi performa perangkat lunak. Pada tahap ini juga dilakukan kurasi 12 artikel fikih inti Mazhab Syafi'i (`default_fiqh_corpus.dart`) dari kitab rujukan klasik seperti *Safinatun Najah*, *Fathul Qorib*, *Al-Majmu'*, *Fathul Mu'in*, dan *Al-Umm* yang dikelompokkan ke dalam lima kategori: *Haid*, *Nifas*, *Istihadah*, *Masa Suci*, dan *Ibadah*.
+b. **Perancangan Arsitektur dan Basis Data:** Merancang arsitektur aplikasi *Clean Feature-First*, manajemen *state* reaktif menggunakan Riverpod, strategi penyimpanan *offline-first* dengan `SharedPreferences`, serta skema basis data relasional PostgreSQL pada Supabase yang dilengkapi kebijakan *Row Level Security* (RLS).
+c. **Implementasi Aplikasi dan Mesin NLP:** Mengimplementasikan antarmuka aplikasi Android menggunakan Flutter SDK 3.29.3 dan Dart 3.7.2, termasuk modul pelacakan siklus (`CycleNotifier`), kalender *read-only* (`TableCalendar`), serta mesin pencari lokal (`TextPreprocessor` dan `TfidfEngine`).
+d. **Pengujian Fungsional, NLP, dan *Profiling* Perangkat:** Menjalankan pengujian otomatis unit dan *widget* (`flutter_test`) untuk memverifikasi ketepatan penyimpanan riwayat haid dan performa mesin NLP pada 20 skenario kueri, serta melakukan *profiling* *frame rate* (FPS) dan penggunaan memori secara langsung pada perangkat fisik Android menggunakan Flutter DevTools dalam mode *profile build* [6].
+e. **Analisis Hasil:** Mengevaluasi metrik *latency*, *Precision*, *Recall*, *F1-Score*, *Top-1 Accuracy*, *Zero-Match Handling*, kestabilan *rendering* (*jank frame*), dan konsumsi memori (RSS serta *Dart Heap*) untuk merumuskan kesimpulan dan rekomendasi pengembangan lanjutan.
+
+### 2.2 Arsitektur Sistem dan Skema Basis Data
+
+Aplikasi **mySiklus** dibangun menggunakan arsitektur *Clean Feature-First* pada Flutter dengan pemisahan direktori `core/` (konstanta tema, warna, dan layanan `SupabaseService`) serta `features/` yang dibagi menjadi tiga domain utama, yaitu `auth`, `cycle`, dan `fiqh`. Setiap fitur dipisahkan ke dalam lapisan `data` (model dan sumber data lokal/korpus), `domain` (logika bisnis dan mesin NLP), serta `presentation` (*provider* Riverpod dan layar antarmuka). Pengelolaan *state* menggunakan pustaka `flutter_riverpod` melalui `CycleNotifier` dan `FiqhNotifier` agar pembaruan status masa suci dan hasil pencarian fikih berlangsung reaktif tanpa membangun ulang (*rebuild*) komponen antarmuka secara berlebihan.
+
+Untuk menjamin ketersediaan aplikasi tanpa ketergantungan penuh pada jaringan internet (*offline-first*) [7], seluruh riwayat siklus pengguna disimpan terlebih dahulu secara lokal pada `SharedPreferences` menggunakan dua kunci sinkronisasi, yaitu `riwayat_siklus_haid` (serialisasi daftar objek `CycleModel` berformat JSON) dan `riwayat_haid` (daftar tanggal ISO-8601). Apabila pengguna masuk (*authenticated*), `CycleNotifier` menyinkronkan data dengan layanan *Backend-as-a-Service* (BaaS) Supabase berbasis PostgreSQL [6]. Skema basis data relasional (`001_initial_schema.sql`) terdiri atas empat tabel utama:
+a. **`public.users`:** Menyimpan profil pengguna (`id`, `name`, `email`) yang terhubung otomatis dengan `auth.users` melalui *trigger* `handle_new_user()` dan dilindungi kebijakan RLS `auth.uid() = id`.
+b. **`public.cycles`:** Menyimpan catatan tanggal mulai (`start_date`), tanggal selesai (`end_date`), durasi (`duration_haid`), dan catatan siklus dengan indeks `idx_cycles_user_start_date` serta kebijakan RLS `auth.uid() = user_id`.
+c. **`public.fiqh_articles`:** Menyimpan basis pengetahuan artikel fikih (`title`, `content`, `category`, `search_keywords`, `reference`, `author_reviewer`) dengan akses baca (*read-only* `SELECT`) bagi pengguna terautentikasi.
+d. **`public.search_logs`:** Mencatat kueri pencarian pengguna, artikel yang cocok (`matched_article_id`), dan skor kemiripan (`similarity_score`) untuk kebutuhan audit evaluasi temu kembali.
+
+Alur interaksi antara komponen antarmuka, penyimpanan lokal-cloud, dan mesin pencari TF-IDF diilustrasikan pada Gambar 2.
+
+```mermaid
+flowchart TD
+    UI["Antarmuka Pengguna (HomeScreen, CalendarScreen, FiqhSearchScreen)"] --> RP["State Management (Riverpod: CycleNotifier & FiqhNotifier)"]
+    RP -->|"Offline-First"| SP["SharedPreferences Lokal (riwayat_siklus_haid & riwayat_haid)"]
+    RP -->|"Sinkronisasi Cloud (RLS)"| SB["Supabase PostgreSQL (users, cycles, fiqh_articles, search_logs)"]
+    RP -->|"Kueri Bahasa Alami"| PRE["TextPreprocessor (Case Folding, Tokenisasi, Stopword, Stemming)"]
+    PRE -->|"Token Kueri"| TFIDF["TfidfEngine (Vektor TF-IDF & Cosine Similarity)"]
+    CORPUS["DefaultFiqhCorpus (12 Artikel Terkurasi)"] -->|"Indeks Pra-komputasi"| TFIDF
+    TFIDF -->|"Top-K Artikel (Skor >= Threshold)"| UI
+```
+**Gambar 2.** Arsitektur Sistem *Clean Feature-First* dan Alur *Information Retrieval* TF-IDF pada mySiklus
+
+### 2.3 Formulasi Mesin Pencari NLP (TF-IDF dan Cosine Similarity)
+
+Mesin temu kembali informasi pada **mySiklus** berjalan sepenuhnya di sisi klien (*client-side*) melalui dua kelas utama, yaitu `TextPreprocessor` dan `TfidfEngine` [TODO: Sitasi TF-IDF]. Sebelum pembobotan dilakukan, seluruh teks gabungan dokumen (judul, kata kunci pencarian, dan isi artikel) maupun kueri pengguna melewati lima tahap pra-pemrosesan pada `TextPreprocessor`:
+a. ***Case Folding*:** Mengubah seluruh karakter menjadi huruf kecil (*lowercase*).
+b. **Normalisasi Karakter:** Menghapus tanda baca dan angka menggunakan ekspresi reguler `[^a-z\s]` sehingga hanya menyisakan huruf alfabet dan spasi.
+c. **Tokenisasi:** Memecah string teks menjadi daftar kata (*token*) berdasarkan pemisah spasi (`\s+`).
+d. **Penghapusan *Stopword* dan Penyaringan Panjang:** Membuang kata umum tidak bermakna (*stopword*) bahasa Indonesia (seperti *yang*, *dan*, *di*, *ke*, *dari*, *adalah*) serta token dengan panjang $\le 2$ karakter.
+e. ***Stemming* Ringan:** Memotong partikel dan imbuhan dasar bahasa Indonesia melalui fungsi `simpleStem`, meliputi partikel akhir (`-nya`, `-lah`, `-kah`, `-pun`, `-ku`, `-mu`), akhiran (`-kan`, `-an`, `-i`), serta awalan (`meng-`, `meny-`, `men-`, `mem-`, `me-`, `ber-`, `ter-`, `di-`, `ke-`, `se-`).
+
+Selanjutnya, `TfidfEngine` membangun indeks korpus untuk $N = 12$ dokumen. Bobot *Term Frequency* (TF) untuk *term* $t$ pada dokumen $d$ dihitung secara ternormalisasi menggunakan persamaan (1), sedangkan bobot *Inverse Document Frequency* (IDF) dengan *smoothing* dihitung menggunakan persamaan (2) [TODO: Sitasi TF-IDF]:
+
+$$\mathrm{TF}(t, d) = \frac{f_{t,d}}{|d|}$$
+(1)
+
+$$\mathrm{IDF}(t) = \ln\left(\frac{1 + N}{1 + \mathrm{df}(t)}\right) + 1$$
+(2)
+
+di mana $f_{t,d}$ merupakan jumlah kemunculan *term* $t$ dalam dokumen $d$, $|d|$ adalah total token hasil pra-pemrosesan pada dokumen $d$, $N$ adalah jumlah total dokumen dalam korpus, dan $\mathrm{df}(t)$ adalah banyaknya dokumen yang mengandung *term* $t$. Nilai bobot TF-IDF untuk setiap *term* pada vektor dokumen maupun vektor kueri kemudian diperoleh melalui persamaan (3), dengan nilai $\mathrm{IDF}(t) = 1{,}0$ apabila *term* kueri tidak ditemukan di dalam kosakata korpus:
+
+$$w_{t,d} = \mathrm{TF}(t, d) \times \mathrm{IDF}(t)$$
+(3)
+
+Tingkat kemiripan antara vektor kueri pengguna $\mathbf{q}$ dan vektor dokumen fikih $\mathbf{d}$ diukur menggunakan metode *Cosine Similarity* sebagaimana dirumuskan pada persamaan (4) [TODO: Sitasi TF-IDF]:
+
+$$\mathrm{CosineSimilarity}(\mathbf{q}, \mathbf{d}) = \frac{\sum_{i=1}^{V} q_i \cdot d_i}{\|\mathbf{q}\| \cdot \|\mathbf{d}\|}, \quad \|\mathbf{v}\| = \sqrt{\sum_{i=1}^{V} v_i^2}$$
+(4)
+
+Dokumen yang memiliki nilai kemiripan memenuhi ambang batas ($\mathrm{similarity} \ge \text{threshold}$) diurutkan secara menurun (*descending*) dan dikembalikan sebanyak $\text{topK}$ artikel teratas.
+
+### 2.4 Skenario Pengujian dan Metrik Evaluasi
+
+Untuk menjamin keandalan fungsional dan efisiensi sumber daya [11], [12], pengujian dilakukan menggunakan lingkungan perangkat keras dan perangkat lunak yang dirangkum pada Tabel 1.
+
+**Tabel 1.** Spesifikasi Lingkungan Pengujian Perangkat Keras dan Lunak
+
+| Komponen | Spesifikasi Lingkungan Pengujian |
+| :--- | :--- |
+| Perangkat Uji (*Mobile*) | Vivo V2110 — Android 13 (API Level 33), Arsitektur `arm64` (64-bit) |
+| Perangkat Host (*Workstation*) | Windows 11 (x64) — Microsoft Windows Version 10.0.22621.525 |
+| *Framework* & SDK | Flutter 3.29.3 (*Stable Channel*) / Dart SDK 3.7.2 |
+| *Rendering Engine* | Impeller (*Android Native Profile Build*) |
+| Alat *Profiling* & Pengujian | Flutter DevTools 2.42.3 (*Performance & Memory Profiler*) & `flutter_test` |
+| Basis Data & *Backend* | Supabase (PostgreSQL + *Row Level Security*) & `SharedPreferences` Lokal |
+| Korpus Pengujian NLP | 12 Artikel Fiqh Inti Terkurasi (`default_fiqh_corpus.dart`) — Mazhab Syafi'i |
+
+Pengujian dibagi menjadi tiga fokus utama sebagai berikut:
+a. **Pengujian Mesin NLP (`test/nlp_performance_test.dart`):** Mesin `TfidfEngine` diuji secara otomatis menggunakan `flutter test` terhadap 20 kueri berbahasa Indonesia alami dengan parameter `topK = 3` dan `threshold = 0,01`. Kueri terdiri atas 17 kueri relevan (#1–#17) seputar batas haid, tanda suci, masa suci minimal 15 hari, darah terputus, istihadhah, mandi wajib, flek *kudrah*/*shufrah*, *qadha* puasa dan salat, nifas, darah *fasad*, serta amalan saat haid; ditambah 3 kueri di luar domain fikih (#18–#20) untuk menguji *Zero-Match Handling* (memastikan tidak ada *false positive*). Waktu eksekusi diukur menggunakan `Stopwatch` dalam resolusi mikrodetik lalu dikonversi ke milidetik (ms) dengan target $< 100\text{ ms}$. Akurasi temu kembali dievaluasi menggunakan *Precision* ($P$), *Recall* ($R$), dan *F1-Score* (*Macro* dan *Micro*) pada persamaan (5)–(7), serta *Top-1 Accuracy* (*Hit@1*) pada persamaan (8) [TODO: Sitasi TF-IDF]:
+
+$$P = \frac{TP}{TP + FP}, \quad R = \frac{TP}{TP + FN}$$
+(5)
+
+$$F1 = \frac{2 \cdot P \cdot R}{P + R}$$
+(6)
+
+$$\mathrm{Macro\text{-}Avg} = \frac{1}{M}\sum_{k=1}^{M} \mathrm{Metrik}_k$$
+(7)
+
+$$\mathrm{Hit@1} = \frac{\text{Jumlah kueri dengan artikel peringkat ke-1 relevan}}{M} \times 100\%$$
+(8)
+
+di mana $TP$ (*True Positive*) adalah artikel relevan yang berhasil ditemukan, $FP$ (*False Positive*) adalah artikel tidak relevan yang ikut terambil, $FN$ (*False Negative*) adalah artikel relevan yang gagal ditemukan, dan $M = 17$ adalah jumlah kueri relevan.
+b. **Verifikasi Fungsional dan Penyimpanan Lokal (`test/riwayat_haid_storage_test.dart`):** Pengujian *widget* otomatis dijalankan untuk memverifikasi penyimpanan `SharedPreferences`, perhitungan hari suci, perilaku kalender *read-only*, serta perbaikan dua *bug* kritis pra-*profiling* terkait *race condition* pada fitur *Reset Cache* (`calendar_screen.dart`) dan logika *fallback* tanggal mulai haid (`home_screen.dart`).
+c. **Pengujian Performa UI dan Memori pada Perangkat Fisik:** Aplikasi dijalankan langsung pada perangkat Vivo V2110 menggunakan mode *profile* (`flutter run --profile`) yang terhubung ke Flutter DevTools 2.42.3 [6]. Skenario interaksi meliputi inisialisasi Supabase, pencatatan siklus di Beranda, navigasi pergeseran bulan di Kalender, serta pencarian artikel dan pembukaan detail di Panduan Fiqh. Pengamatan difokuskan pada kestabilan *frame rate* mendekati 60 FPS (waktu render UI dan Raster $\le 16{,}6\text{ ms}$ per *frame*) [6] serta kestabilan konsumsi memori *Resident Set Size* (RSS), *Dart Heap*, dan aktivitas *Garbage Collection* (GC) tanpa indikasi *memory leak*.
+
 ---
 
-### Catatan Daftar Referensi Sementara (Terkutip di Bab 1)
+### Catatan Daftar Referensi Sementara (Terkutip di Bab 1 & Bab 2)
 * `[1]` A. Z. Syarof, E. D. Astuti, and M. F. Asnawi, "Aplikasi Sistem Pakar Penentu Hukum Darah Kewanitaan dengan Menggunakan Metode Forward Chaining," *J. Econ. Bus. Eng. (JEBE)*, vol. 3, no. 2, pp. 311–320, Apr. 2022.
 * `[2]` D. A. Rizki, Supriyono, F. Wibowo, and M. Hamka, "Sistem Pemantau Siklus Haid Sebagai Media Manajemen Kesehatan Reproduksi Menggunakan Metode Forward Chaining dan Certainty Factor," *Bull. Comput. Sci. Res.*, vol. 6, no. 3, pp. 920–930, Apr. 2026.
 * `[3]` F. A. Bachtiar, R. I. Rokhmawati, F. Pradana, and I. Y. Habibie, "Evaluasi Usability Aplikasi Elektronik-Kesehatan Ibu dan Anak (e-KIA)," *J. Teknol. Inf. dan Ilmu Komput. (JTIIK)*, vol. 8, no. 6, pp. 1277–1286, Dec. 2021.
@@ -48,4 +158,6 @@ Oleh karena itu, penelitian ini bertujuan untuk merancang dan membangun aplikasi
 * `[8]` I. N. G. A. Y. Putra, I. M. Candiasa, and L. J. E. Dewi, "Usability Evaluation of SIDUMAS Badung Using Think Aloud, Heuristic Evaluation and SUS," *Sinkron: J. dan Penelit. Tek. Inform.*, vol. 7, no. 1, pp. 368–379, Jan. 2023.
 * `[9]` Z. Alawi, M. A. Ghofur, N. C. Santi, and H. Audytra, "Usability Evaluation of the PSP Mobile Application Based on User Experience," *Sinkron: J. dan Penelit. Tek. Inform.*, vol. 10, no. 4, pp. 2361–2367, Jul. 2026.
 * `[10]` T. Iffatunadia, R. A. Sukamto, and A. Wahyudin, "Penerapan Automated Black Box Testing pada Sistem Monitoring Pembangunan Sekolah Menggunakan Katalon Studio," *J. Sist. Komput. dan Inform. (JSON)*, vol. 8, no. 1, pp. 251–263, Sep. 2026.
-* `[TODO: Sitasi TF-IDF]` — Referensi algoritma TF-IDF dan *Cosine Similarity* (akan ditambahkan pada tahap finalisasi daftar pustaka).
+* `[11]` M. R. Maulana, E. B. Susanto, and P. A. Christianto, "Pengujian Black Box dengan Teknik Equivalence Partitioning pada Aplikasi Monitoring Pemberian Obat Filariasis Berbasis Android," *KLIK: Kajian Ilmiah Informatika dan Komputer*, vol. 4, no. 4, pp. 2179–2187, Feb. 2024.
+* `[12]` P. Ratwiyanti, A. Ismono, and A. D. Rahmani, "Implementation of Equivalence Partitioning Techniques and ISO/IEC 25010 Functional Suitability Standards for Testing SCM Applications in Small-Scale Automotive Industries," *Edu Komputika J.*, vol. 11, no. 2, pp. 147–156, Dec. 2024.
+* `[TODO: Sitasi TF-IDF]` — Referensi algoritma TF-IDF, *Cosine Similarity*, dan metrik evaluasi *Information Retrieval* (akan ditambahkan pada tahap finalisasi daftar pustaka).
