@@ -31,7 +31,7 @@ Sejumlah penelitian dalam lima tahun terakhir telah berupaya menjembatani kebutu
 
 Ketiga, pada ranah digitalisasi literatur keagamaan berbasis Android, Mahendra dan Asmarajaya [5] membangun aplikasi pelestarian Kidung Sekar Madya menggunakan Kotlin dan Firebase. Aplikasi tersebut terbukti layak secara fungsional dan *usability*, namun penyajian materinya masih bersifat statis tanpa mekanisme pencarian cerdas berbasis kemiripan teks (*text similarity*). Keempat, Kartika dan Priyawati [6] mengembangkan aplikasi *mobile* berbasis Flutter dengan *backend* Supabase (PostgreSQL) dan melakukan evaluasi performa *rendering* menggunakan Flutter DevTools (mencapai 59–60 FPS) serta pemantauan memori melalui Android Profiler. Akan tetapi, penelitian tersebut diterapkan pada sistem presensi yang bergantung penuh pada konektivitas daring (*online-dependent*) serta belum mengimplementasikan mesin pemrosesan bahasa alami (*Natural Language Processing* / NLP) di sisi klien. Kelima, dari sisi kualitas dan pengalaman pengguna aplikasi *mobile*, penelitian Novita dan Magdalena [7] menegaskan pentingnya dukungan penyimpanan lokal luring pada perangkat Android, sementara studi Putra dkk. [8], Alawi dkk. [9], serta Iffatunadia dkk. [10] menyoroti bahwa ketidaksinkronan data antar-modul, lemahnya validasi input, dan antarmuka yang membingungkan dapat menurunkan keandalan sistem secara keseluruhan.
 
-Berdasarkan pemetaan penelitian terdahulu tersebut, teridentifikasi adanya kesenjangan penelitian (*research gap*): belum adanya aplikasi *mobile* berbasis Flutter dengan arsitektur *offline-first* yang memadukan pelacakan masa suci dan riwayat haid secara tersinkronisasi (lokal `SharedPreferences` dan *cloud* Supabase berfitur *Row Level Security*) bersama mesin temu kembali informasi (*Information Retrieval*) berbasis pembobotan *Term Frequency-Inverse Document Frequency* (TF-IDF) dan *Cosine Similarity* [TODO: Sitasi TF-IDF] untuk panduan fikih darah wanita. Berbeda dengan sistem pakar berbasis aturan statis yang menghasilkan fatwa biner kaku, pendekatan *Information Retrieval* memungkinkan pengguna mengetikkan keluhan atau pertanyaan fikih dalam bahasa Indonesia sehari-hari dan memperoleh artikel rujukan kitab klasik Mazhab Syafi'i yang paling relevan dalam hitungan sub-milidetik, sekaligus tetap menjaga prinsip kehati-hatian beribadah.
+Berdasarkan pemetaan penelitian terdahulu tersebut, teridentifikasi adanya kesenjangan penelitian (*research gap*): belum adanya aplikasi *mobile* berbasis Flutter dengan arsitektur *offline-first* yang memadukan pelacakan masa suci dan riwayat haid secara tersinkronisasi (lokal `SharedPreferences` dan *cloud* Supabase berfitur *Row Level Security*) bersama mesin temu kembali informasi (*Information Retrieval*) berbasis pembobotan *Term Frequency-Inverse Document Frequency* (TF-IDF) dan *Cosine Similarity* [19], [20] untuk panduan fikih darah wanita. Berbeda dengan sistem pakar berbasis aturan statis yang menghasilkan fatwa biner kaku, pendekatan *Information Retrieval* memungkinkan pengguna mengetikkan keluhan atau pertanyaan fikih dalam bahasa Indonesia sehari-hari dan memperoleh artikel rujukan kitab klasik Mazhab Syafi'i yang paling relevan dalam hitungan sub-milidetik, sekaligus tetap menjaga prinsip kehati-hatian beribadah.
 
 Oleh karena itu, penelitian ini bertujuan untuk merancang dan membangun aplikasi Android **mySiklus** menggunakan arsitektur *Clean Feature-First* pada Flutter dengan manajemen *state* Riverpod, mengimplementasikan mesin pencari NLP lokal (TF-IDF dan *Cosine Similarity*) di sisi klien pada 12 artikel fikih terkurasi, serta mengevaluasi kinerja sistem secara menyeluruh. Evaluasi mencakup pengujian kecepatan (*latency*) dan akurasi temu kembali (menggunakan *Precision*, *Recall*, *F1-Score*, *Top-1 Accuracy*, dan *Zero-Match Handling*) terhadap 20 kueri uji, verifikasi perbaikan *bug* sinkronisasi kalender dan *cache*, serta *profiling* performa *rendering* (FPS) dan efisiensi memori (RSS serta *Dart Heap*) langsung pada perangkat fisik Android melalui Flutter DevTools. Penelitian ini diharapkan dapat menghasilkan asisten digital pencatatan masa suci yang akurat, ringan, responsif secara luring maupun daring, serta memberikan kontribusi empiris bagi pengembangan aplikasi kesehatan islami berbasis *mobile*.
 
@@ -83,14 +83,14 @@ flowchart TD
 
 ### 2.3 Formulasi Mesin Pencari NLP (TF-IDF dan Cosine Similarity)
 
-Mesin temu kembali informasi pada **mySiklus** berjalan sepenuhnya di sisi klien (*client-side*) melalui dua kelas utama, yaitu `TextPreprocessor` dan `TfidfEngine` [TODO: Sitasi TF-IDF]. Sebelum pembobotan dilakukan, seluruh teks gabungan dokumen (judul, kata kunci pencarian, dan isi artikel) maupun kueri pengguna melewati lima tahap pra-pemrosesan pada `TextPreprocessor`:
+Mesin temu kembali informasi pada **mySiklus** berjalan sepenuhnya di sisi klien (*client-side*) melalui dua kelas utama, yaitu `TextPreprocessor` dan `TfidfEngine` [19], [20]. Sebelum pembobotan dilakukan, seluruh teks gabungan dokumen (judul, kata kunci pencarian, dan isi artikel) maupun kueri pengguna melewati lima tahap pra-pemrosesan pada `TextPreprocessor`:
 a. ***Case Folding*:** Mengubah seluruh karakter menjadi huruf kecil (*lowercase*).
 b. **Normalisasi Karakter:** Menghapus tanda baca dan angka menggunakan ekspresi reguler `[^a-z\s]` sehingga hanya menyisakan huruf alfabet dan spasi.
 c. **Tokenisasi:** Memecah string teks menjadi daftar kata (*token*) berdasarkan pemisah spasi (`\s+`).
 d. **Penghapusan *Stopword* dan Penyaringan Panjang:** Membuang kata umum tidak bermakna (*stopword*) bahasa Indonesia (seperti *yang*, *dan*, *di*, *ke*, *dari*, *adalah*) serta token dengan panjang $\le 2$ karakter.
 e. ***Stemming* Ringan:** Memotong partikel dan imbuhan dasar bahasa Indonesia melalui fungsi `simpleStem`, meliputi partikel akhir (`-nya`, `-lah`, `-kah`, `-pun`, `-ku`, `-mu`), akhiran (`-kan`, `-an`, `-i`), serta awalan (`meng-`, `meny-`, `men-`, `mem-`, `me-`, `ber-`, `ter-`, `di-`, `ke-`, `se-`).
 
-Selanjutnya, `TfidfEngine` membangun indeks korpus untuk $N = 12$ dokumen. Bobot *Term Frequency* (TF) untuk *term* $t$ pada dokumen $d$ dihitung secara ternormalisasi menggunakan persamaan (1), sedangkan bobot *Inverse Document Frequency* (IDF) dengan *smoothing* dihitung menggunakan persamaan (2) [TODO: Sitasi TF-IDF]:
+Selanjutnya, `TfidfEngine` membangun indeks korpus untuk $N = 12$ dokumen. Bobot *Term Frequency* (TF) untuk *term* $t$ pada dokumen $d$ dihitung secara ternormalisasi menggunakan persamaan (1), sedangkan bobot *Inverse Document Frequency* (IDF) dengan *smoothing* dihitung menggunakan persamaan (2) [19], [20]:
 
 $$\mathrm{TF}(t, d) = \frac{f_{t,d}}{|d|}$$
 (1)
@@ -103,7 +103,7 @@ di mana $f_{t,d}$ merupakan jumlah kemunculan *term* $t$ dalam dokumen $d$, $|d|
 $$w_{t,d} = \mathrm{TF}(t, d) \times \mathrm{IDF}(t)$$
 (3)
 
-Tingkat kemiripan antara vektor kueri pengguna $\mathbf{q}$ dan vektor dokumen fikih $\mathbf{d}$ diukur menggunakan metode *Cosine Similarity* sebagaimana dirumuskan pada persamaan (4) [TODO: Sitasi TF-IDF]:
+Tingkat kemiripan antara vektor kueri pengguna $\mathbf{q}$ dan vektor dokumen fikih $\mathbf{d}$ diukur menggunakan metode *Cosine Similarity* sebagaimana dirumuskan pada persamaan (4) [19], [20]:
 
 $$\mathrm{CosineSimilarity}(\mathbf{q}, \mathbf{d}) = \frac{\sum_{i=1}^{V} q_i \cdot d_i}{\|\mathbf{q}\| \cdot \|\mathbf{d}\|}, \quad \|\mathbf{v}\| = \sqrt{\sum_{i=1}^{V} v_i^2}$$
 (4)
@@ -112,7 +112,7 @@ Dokumen yang memiliki nilai kemiripan memenuhi ambang batas ($\mathrm{similarity
 
 ### 2.4 Skenario Pengujian dan Metrik Evaluasi
 
-Untuk menjamin keandalan fungsional dan efisiensi sumber daya [11], [12], pengujian dilakukan menggunakan lingkungan perangkat keras dan perangkat lunak yang dirangkum pada Tabel 1.
+Untuk menjamin keandalan fungsional dan efisiensi sumber daya [11], [12], [21], pengujian dilakukan menggunakan lingkungan perangkat keras dan perangkat lunak yang dirangkum pada Tabel 1.
 
 **Tabel 1.** Spesifikasi Lingkungan Pengujian Perangkat Keras dan Lunak
 
@@ -127,7 +127,7 @@ Untuk menjamin keandalan fungsional dan efisiensi sumber daya [11], [12], penguj
 | Korpus Pengujian NLP | 12 Artikel Fiqh Inti Terkurasi (`default_fiqh_corpus.dart`) — Mazhab Syafi'i |
 
 Pengujian dibagi menjadi tiga fokus utama sebagai berikut:
-a. **Pengujian Mesin NLP (`test/nlp_performance_test.dart`):** Mesin `TfidfEngine` diuji secara otomatis menggunakan `flutter test` terhadap 20 kueri berbahasa Indonesia alami dengan parameter `topK = 3` dan `threshold = 0,01`. Kueri terdiri atas 17 kueri relevan (#1–#17) seputar batas haid, tanda suci, masa suci minimal 15 hari, darah terputus, istihadhah, mandi wajib, flek *kudrah*/*shufrah*, *qadha* puasa dan salat, nifas, darah *fasad*, serta amalan saat haid; ditambah 3 kueri di luar domain fikih (#18–#20) untuk menguji *Zero-Match Handling* (memastikan tidak ada *false positive*). Waktu eksekusi diukur menggunakan `Stopwatch` dalam resolusi mikrodetik lalu dikonversi ke milidetik (ms) dengan target $< 100\text{ ms}$. Akurasi temu kembali dievaluasi menggunakan *Precision* ($P$), *Recall* ($R$), dan *F1-Score* (*Macro* dan *Micro*) pada persamaan (5)–(7), serta *Top-1 Accuracy* (*Hit@1*) pada persamaan (8) [TODO: Sitasi TF-IDF]:
+a. **Pengujian Mesin NLP (`test/nlp_performance_test.dart`):** Mesin `TfidfEngine` diuji secara otomatis menggunakan `flutter test` terhadap 20 kueri berbahasa Indonesia alami dengan parameter `topK = 3` dan `threshold = 0,01`. Kueri terdiri atas 17 kueri relevan (#1–#17) seputar batas haid, tanda suci, masa suci minimal 15 hari, darah terputus, istihadhah, mandi wajib, flek *kudrah*/*shufrah*, *qadha* puasa dan salat, nifas, darah *fasad*, serta amalan saat haid; ditambah 3 kueri di luar domain fikih (#18–#20) untuk menguji *Zero-Match Handling* (memastikan tidak ada *false positive*). Waktu eksekusi diukur menggunakan `Stopwatch` dalam resolusi mikrodetik lalu dikonversi ke milidetik (ms) dengan target $< 100\text{ ms}$. Akurasi temu kembali dievaluasi menggunakan *Precision* ($P$), *Recall* ($R$), dan *F1-Score* (*Macro* dan *Micro*) pada persamaan (5)–(7), serta *Top-1 Accuracy* (*Hit@1*) pada persamaan (8) [19], [20]:
 
 $$P = \frac{TP}{TP + FP}, \quad R = \frac{TP}{TP + FN}$$
 (5)
@@ -299,9 +299,8 @@ Meskipun demikian, penelitian ini masih memiliki beberapa keterbatasan yang perl
 
 [18] R. A. Malik and M. R. Frimadani, "UI/UX Analysis and Design Development of Less-ON Digital Startup Prototype by Using Lean UX," *Jurnal RESTI (Rekayasa Sistem dan Teknologi Informasi)*, vol. 6, no. 6, pp. 958–965, Dec. 2022, doi: 10.29207/resti.v6i6.4454.
 
----
+[19] R. Al Rasyid and D. H. U. Ningsih, "Penerapan Algoritma TF-IDF dan Cosine Similarity untuk Query Pencarian Pada Dataset Destinasi Wisata," *Jurnal JTIK (Jurnal Teknologi Informasi dan Komunikasi)*, vol. 8, no. 1, pp. 170–178, 2024, doi: 10.35870/jtik.v8i1.1416.
 
-### Daftar Periksa (*Checklist* TODO Sebelum Finalisasi Naskah ke Word)
-1. `[TODO: Sitasi TF-IDF]` — Tambahkan referensi primer (jurnal/prosiding ≤5 tahun) dan/atau buku rujukan mengenai pembobotan **TF-IDF**, ***Cosine Similarity***, dan metrik evaluasi *Information Retrieval* (*Precision, Recall, F1-Score, Hit@1*) untuk menggantikan penanda `[TODO: Sitasi TF-IDF]` pada Bab 1 dan Bab 2.
-2. `[TODO: 2 Buku Sekunder <=10 Tahun]` — Tambahkan minimal **2 buku literatur sekunder** (terbit dalam 10 tahun terakhir, misal buku *Information Retrieval*, Rekayasa Perangkat Lunak, atau Kitab/Buku Fikih Darah Wanita) agar memenuhi syarat komposisi *Template JSON 2023* (`80% literatur primer ≤5 tahun` dan `20% literatur sekunder minimal 2 buku ≤10 tahun`), serta pastikan seluruhnya dikutip di dalam teks artikel.
-3. `[TODO: Gambar & Metadata Penulis]` — Lengkapi nama penulis, afiliasi, email korespondensi, serta masukkan 6 gambar resolusi tinggi (Gambar 1–2 dari diagram alir/arsitektur, Gambar 3 dari 2 foto kalender, Gambar 4 grafik *latency*, dan Gambar 5–6 dari *screenshot* Flutter DevTools) ke dalam berkas Microsoft Word sesuai format *Template JSON 2023*.
+[20] D. Jurafsky and J. H. Martin, *Speech and Language Processing: An Introduction to Natural Language Processing, Computational Linguistics, and Speech Recognition with Language Models*, 3rd ed. Stanford, CA, USA: Stanford University, 2026. [Online]. Available: https://web.stanford.edu/~jurafsky/slp3/.
+
+[21] R. S. Pressman and B. R. Maxim, *Software Engineering: A Practitioner's Approach*, 9th ed. New York, NY, USA: McGraw-Hill Education, 2020.
