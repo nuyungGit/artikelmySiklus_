@@ -145,9 +145,115 @@ di mana $TP$ (*True Positive*) adalah artikel relevan yang berhasil ditemukan, $
 b. **Verifikasi Fungsional dan Penyimpanan Lokal (`test/riwayat_haid_storage_test.dart`):** Pengujian *widget* otomatis dijalankan untuk memverifikasi penyimpanan `SharedPreferences`, perhitungan hari suci, perilaku kalender *read-only*, serta perbaikan dua *bug* kritis pra-*profiling* terkait *race condition* pada fitur *Reset Cache* (`calendar_screen.dart`) dan logika *fallback* tanggal mulai haid (`home_screen.dart`).
 c. **Pengujian Performa UI dan Memori pada Perangkat Fisik:** Aplikasi dijalankan langsung pada perangkat Vivo V2110 menggunakan mode *profile* (`flutter run --profile`) yang terhubung ke Flutter DevTools 2.42.3 [6]. Skenario interaksi meliputi inisialisasi Supabase, pencatatan siklus di Beranda, navigasi pergeseran bulan di Kalender, serta pencarian artikel dan pembukaan detail di Panduan Fiqh. Pengamatan difokuskan pada kestabilan *frame rate* mendekati 60 FPS (waktu render UI dan Raster $\le 16{,}6\text{ ms}$ per *frame*) [6] serta kestabilan konsumsi memori *Resident Set Size* (RSS), *Dart Heap*, dan aktivitas *Garbage Collection* (GC) tanpa indikasi *memory leak*.
 
+## 3. HASIL DAN PEMBAHASAN
+
+### 3.1 Implementasi Antarmuka dan Verifikasi Perbaikan Bug Kritis
+
+Aplikasi **mySiklus** berhasil diimplementasikan pada platform Android dengan tiga navigasi utama yang dikelola oleh `MainNavigationScreen`, yakni layar **Beranda** (`home_screen.dart`), **Kalender** (`calendar_screen.dart`), dan **Panduan Fiqh** (`fiqh_search_screen.dart`). Pada layar Beranda, pengguna dapat mencatat hari pertama haid maupun menandai berakhirnya darah untuk masuk ke masa suci, yang secara otomatis menghitung penghitung (*counter*) hari suci berjalan dan menampilkan status kewajiban ibadah salat serta puasa. Layar Kalender mengintegrasikan pustaka `TableCalendar` untuk memvisualisasikan rentang hari haid, masa suci minimal 15 hari, dan penanda hari ini secara *read-only* (*Sinkronisasi Murni*), sehingga seluruh perubahan data terpusat melalui alur pencatatan di Beranda guna mencegah inkonsistensi riwayat. Sementara itu, layar Panduan Fiqh menyediakan bilah pencarian kueri bahasa alami berbasis `TfidfEngine`, tab penyaringan kategori (*Semua*, *Haid*, *Nifas*, *Istihadah*, *Masa Suci*, *Ibadah*), lembar detail artikel lengkap dengan rujukan kitab (`article_detail_sheet.dart`), serta modul pendukung seperti panduan *Qadha* Puasa (`qadha_puasa_screen.dart`) dan tata cara mandi wajib (`mandi_wajib_screen.dart`).
+
+Sebelum dilakukan *profiling* performa pada perangkat fisik, pengujian otomatis `test/riwayat_haid_storage_test.dart` dan inspeksi alur penyimpanan lokal mengidentifikasi dua *bug* fungsional kritis pada manajemen *cache* dan sinkronisasi tanggal siklus. Temuan pertama berupa *race condition* pada tombol *Reset Cache* di `calendar_screen.dart`, di mana pemanggilan `prefs.clear()` berjalan secara asinkron tanpa kata kunci `await` sebelum `loadCycles()` dieksekusi, sehingga data uji lama berpotensi dimuat kembali ke memori. Temuan kedua berupa kekeliruan logika *fallback* pada fungsi `catatSelesaiSuci()` di `home_screen.dart`, yang sempat menarik `riwayatHaid.first` dari *cache* lama ketika `ongoingHaidStart` bernilai `null`. Perbandingan kondisi sebelum dan sesudah perbaikan dirangkum pada Tabel 2, sedangkan visualisasi konsistensi tampilan kalender pasca-perbaikan ditunjukkan pada Gambar 3.
+
+**Tabel 2.** Perbandingan Perbaikan *Bug* Kritis Sinkronisasi Kalender dan *Cache* (*Before/After*)
+
+| Aspek / Modul | Kondisi Sebelum Perbaikan (*Before*) | Tindakan Perbaikan (*After*) | Hasil Verifikasi (`flutter_test`) |
+| :--- | :--- | :--- | :--- |
+| **Reset Cache Kalender** (`calendar_screen.dart`) | Pemanggilan `prefs.clear()` tanpa `await` memicu *race condition* dengan `loadCycles()`, sehingga data lama muncul kembali. | Penambahan `await prefs.clear()` sebelum memuat ulang siklus serta pengosongan langsung variabel *state* di memori. | **LULUS** — *Cache* `SharedPreferences` dan *state* kalender bersih total setelah reset. |
+| **Logika *Fallback* Mulai Haid** (`home_screen.dart`) | Fungsi `catatSelesaiSuci()` menarik `riwayatHaid.first` dari *cache* lama saat `ongoingHaidStart == null`. | Penghapusan *fallback* *cache* lama sehingga rentang tanggal haid hanya dihitung dari siklus aktif yang valid. | **LULUS** — Rentang hari haid & 15 hari suci tersimpan akurat tanpa duplikasi data lama. |
+| **Sinkronisasi Kalender *Read-Only*** (`calendar_screen.dart`) | Potensi manipulasi tanggal langsung di kalender serta munculnya *event marker* bawaan `TableCalendar`. | Penonaktifan *marker* bawaan dengan `const SizedBox()` dan penerapan banner *Sinkronisasi Murni (Read-Only)*. | **LULUS** — Pemilihan tanggal di kalender tidak mengubah data `riwayat_haid`. |
+
+> **[Penanda Gambar 3]** *Perbandingan Tampilan Kalender Siklus & Masa Suci (Before vs After Perbaikan Sinkronisasi & Reset Cache)* — merujuk pada berkas bukti `WhatsApp Image 2026-12-12 at 10.58.45 (1).jpeg` (tampilan rentang haid tercatat) dan `WhatsApp Image 2026-12-12 at 10.58.45.jpeg` (tampilan kalender *read-only* tersinkronisasi).
+
+Keberhasilan perbaikan *bug* tersebut mengonfirmasi pentingnya pengujian otomatis untuk mendeteksi anomali sinkronisasi antar-modul sebelum aplikasi masuk ke tahap evaluasi performa, sejalan dengan temuan Iffatunadia dkk. [10] mengenai urgensi validasi *state* dan sinkronisasi data pada sistem informasi multi-modul.
+
+### 3.2 Hasil Pengujian dan Analisis Performa Mesin NLP (TF-IDF & Cosine Similarity)
+
+Pengujian otomatis melalui perintah `flutter test test/nlp_performance_test.dart` terhadap 20 skenario kueri bahasa alami Indonesia (`topK = 3`, `threshold = 0,01`) berhasil diselesaikan dengan status lulus 100% (*All tests passed*). Ringkasan capaian metrik kecepatan dan akurasi temu kembali informasi disajikan pada Tabel 3, sedangkan rincian hasil untuk setiap kueri #1 hingga #20 ditampilkan pada Tabel 4 dan divisualisasikan pada Gambar 4.
+
+**Tabel 3.** Ringkasan Metrik Evaluasi Kecepatan dan Akurasi Mesin NLP (20 Kueri)
+
+| Metrik Evaluasi NLP | Hasil Aktual | Target Standar | Status |
+| :--- | :--- | :--- | :--- |
+| Rata-rata Waktu Eksekusi (*Avg Latency*) | **0,183 ms** | $< 100\text{ ms}$ | **SANGAT CEPAT** |
+| *Latency* Minimum / Maksimum | **0,042 ms / 2,420 ms** | $< 100\text{ ms}$ | **SANGAT CEPAT** |
+| *Top-1 Accuracy* (*Hit@1*) | **88,24% (15 / 17 kueri)** | $\ge 80\%$ | **OPTIMAL** |
+| *Macro Recall* (17 Kueri Relevan) | **97,06% (0,9706)** | $\ge 80\%$ | **OPTIMAL** |
+| *Micro Recall* (20 Kueri Total) | **94,44% (0,9444)** | $\ge 80\%$ | **OPTIMAL** |
+| *Zero-Match Handling* (Kueri Luar Domain) | **100% (3 / 3 kueri)** | $100\%$ | **OPTIMAL** |
+| *Macro Precision* / *Macro F1-Score* (*Top-3*) | **0,3333 / 0,4941** | *Ceiling Top-3* ($0{,}50$) | **LULUS** |
+
+**Tabel 4.** Rincian Hasil Pengujian 20 Kueri Uji NLP (`topK = 3`, `threshold = 0,01`)
+
+| No | Kueri Uji (Bahasa Alami) | *Latency* (ms) | *Top-3 Retrieved* | *Relevant* | *P* | *R* | *F1* | Status |
+| :---: | :--- | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
+| 1 | `batas minimal dan maksimal haid berapa hari` | 2,420 | `art-001`, `003`, `010` | `art-001` | 0,33 | 1,00 | 0,50 | MATCH |
+| 2 | `darah keluar lebih dari 15 hari` | 0,073 | `art-011`, `004`, `001` | `art-001`, `005` | 0,33 | 0,50 | 0,40 | MATCH |
+| 3 | `tanda suci haid sudah bersih pakai kapas` | 0,077 | `art-002`, `003`, `008` | `art-002` | 0,33 | 1,00 | 0,50 | MATCH |
+| 4 | `keluar cairan putih setelah haid` | 0,049 | `art-008`, `002`, `003` | `art-002` | 0,33 | 1,00 | 0,50 | MATCH |
+| 5 | `minimal masa suci antara dua haid` | 0,064 | `art-003`, `001`, `002` | `art-003` | 0,33 | 1,00 | 0,50 | MATCH |
+| 6 | `keluar darah lagi sebelum 15 hari suci` | 0,054 | `art-003`, `011`, `004` | `art-003` | 0,33 | 1,00 | 0,50 | MATCH |
+| 7 | `darah haid terputus berhenti lalu keluar lagi` | 0,056 | `art-004`, `011`, `001` | `art-004` | 0,33 | 1,00 | 0,50 | MATCH |
+| 8 | `apa itu darah istihadah dan mustahadhah` | 0,050 | `art-005`, `011`, `004` | `art-005` | 0,33 | 1,00 | 0,50 | MATCH |
+| 9 | `cara wudhu dan salat saat istihadah` | 0,057 | `art-006`, `010`, `007` | `art-006` | 0,33 | 1,00 | 0,50 | MATCH |
+| 10 | `tata cara dan niat mandi wajib setelah haid` | 0,098 | `art-007`, `006`, `010` | `art-007` | 0,33 | 1,00 | 0,50 | MATCH |
+| 11 | `hukum flek cokelat dan kuning sebelum suci` | 0,065 | `art-008`, `002`, `003` | `art-008` | 0,33 | 1,00 | 0,50 | MATCH |
+| 12 | `wajib qadha puasa ramadan yang ditinggal haid` | 0,140 | `art-009`, `011`, `005` | `art-009` | 0,33 | 1,00 | 0,50 | MATCH |
+| 13 | `apakah salat yang ditinggal saat haid harus qadha` | 0,091 | `art-009`, `011`, `006` | `art-009` | 0,33 | 1,00 | 0,50 | MATCH |
+| 14 | `batas waktu darah nifas setelah melahirkan` | 0,059 | `art-010`, `001`, `011` | `art-010` | 0,33 | 1,00 | 0,50 | MATCH |
+| 15 | `darah keluar kurang dari 24 jam darah fasad` | 0,060 | `art-011`, `001`, `004` | `art-011` | 0,33 | 1,00 | 0,50 | MATCH |
+| 16 | `amalan yang boleh dan dilarang saat haid` | 0,049 | `art-012`, `003`, `001` | `art-012` | 0,33 | 1,00 | 0,50 | MATCH |
+| 17 | `bolehkah zikir dan baca doa saat haid` | 0,052 | `art-012`, `003`, `001` | `art-012` | 0,33 | 1,00 | 0,50 | MATCH |
+| 18 | `resep kue bolu pandan kukus lembut` | 0,054 | `-` | `-` | - | - | - | ZERO-MATCH OK |
+| 19 | `harga tiket pesawat jakarta surabaya promo` | 0,045 | `-` | `-` | - | - | - | ZERO-MATCH OK |
+| 20 | `jadwal pertandingan sepak bola liga inggris` | 0,042 | `-` | `-` | - | - | - | ZERO-MATCH OK |
+
+> **[Penanda Gambar 4]** *Grafik Perbandingan Waktu Eksekusi (Latency) 20 Kueri Uji NLP* — memvisualisasikan lonjakan *cold start* `2,420 ms` pada kueri #1 dan kestabilan *warm query* pada rentang `0,042–0,140 ms` untuk kueri #2 hingga #20.
+
+Berdasarkan data pada Tabel 3 dan Tabel 4, terdapat empat temuan ilmiah utama yang menjelaskan karakteristik kinerja mesin pencari `TfidfEngine`:
+a. **Fenomena *Cold Start* vs *Warm Query* pada Kecepatan Komputasi:** Kueri #1 mencatat *latency* tertinggi sebesar `2,420 ms`, sedangkan kueri #2 hingga #20 turun drastis dan stabil pada rentang `0,042 ms` hingga `0,140 ms`, menghasilkan rata-rata keseluruhan `0,183 ms`. Lonjakan kecil pada kueri pertama disebabkan oleh *cold start* alokasi struktur data awal dan pemanasan *Just-In-Time* (JIT) / *cache* memori Dart VM saat pemanggilan pertama `TextPreprocessor.preprocess()` dan iterasi vektor. Karena `TfidfEngine` telah melakukan pra-komputasi vektor dokumen (`_docVectors`) dan norma (`_docNorms`) saat konstruksi objek, kompleksitas pencarian per kueri menjadi sangat ringan sehingga waktu respons berada jauh di bawah batas persepsi manusia maupun standar *loading time* aplikasi *mobile* ($< 1\text{ detik}$) [4].
+b. **Interpretasi Matematis Batas Atas (*Ceiling*) *Precision@3* dan *Macro F1*:** Nilai *Macro Precision* sebesar `0,3333` dan *Macro F1-Score* sebesar `0,4941` bukan merupakan indikasi rendahnya akurasi, melainkan batas atas teoritis (*theoretical ceiling*) untuk skenario evaluasi `topK = 3` ketika korpus hanya memiliki 1 artikel *ground truth* pada sebagian besar kueri (16 dari 17 kueri relevan). Karena mesin mengembalikan 3 artikel rekomendasi teratas, maka pada kueri dengan 1 dokumen relevan nilai maksimum $P@3 = 1/3 = 0{,}3333$, dan dengan $R = 1{,}00$ nilai maksimum $F1 = (2 \times 0{,}3333 \times 1{,}00) / (0{,}3333 + 1{,}00) = 0{,}5000$. Capaian *Macro F1* sebesar `0,4941` (98,8% dari nilai ideal `0,5000`), yang ditopang oleh *Macro Recall* `97,06%` dan *Top-1 Accuracy* `88,24%`, membuktikan ketepatan pemeringkatan mesin pencari.
+c. **Analisis Kueri Non-*Top-1* (#2 dan #4):** Dari 17 kueri relevan, 15 kueri berhasil menempatkan artikel target pada peringkat pertama (*Top-1*), sementara 2 kueri belum menduduki peringkat pertama. Pada kueri #2 (*"darah keluar lebih dari 15 hari"*), target `art-001` berada di peringkat ke-3 di bawah `art-011` dan `art-004`, sedangkan `art-005` tidak masuk dalam *Top-3*. Pada kueri #4 (*"keluar cairan putih setelah haid"*), target `art-002` berada di peringkat ke-2 di bawah `art-008`. Hal ini terjadi karena kata-kata berfrekuensi tinggi seperti `"darah"`, `"keluar"`, `"hari"`, dan `"haid"` muncul di banyak artikel sehingga menurunkan nilai IDF diskriminatifnya, sementara kata `"putih"` dan `"cairan"` pada kueri #4 beririsan dengan pembahasan keputihan/flek pada `art-008`. Meski demikian, artikel target utama tetap berhasil terambil dalam daftar *Top-3* rekomendasi.
+d. **Ketahanan *Zero-Match Handling* (100%):** Seluruh 3 kueri di luar domain fikih (#18–#20) menghasilkan keluaran kosong (`-`) dengan skor kemiripan di bawah ambang batas `0,01`. Hal ini memastikan mesin pencari tidak memaksakan hasil yang menyesatkan (*false positive*) ketika pengguna mengetikkan kata kunci yang tidak relevan dengan fikih darah wanita.
+
+### 3.3 Hasil Profiling Performa UI/Rendering (FPS) dan Efisiensi Memori (RAM)
+
+Pengujian performa aplikasi pada perangkat fisik Vivo V2110 (Android 13, `arm64`) menggunakan *rendering engine* Impeller dalam mode *profile build* terhubung ke Flutter DevTools 2.42.3. Pengamatan *frame rate* dilakukan dalam dua sesi navigasi aktif (Beranda, Kalender, dan Panduan Fiqh) yang dirangkum pada Tabel 5 dan ditunjukkan pada Gambar 5.
+
+**Tabel 5.** Hasil *Profiling* Performa *Rendering* UI (Flutter DevTools — *Performance*)
+
+| Sesi Pengamatan | Rentang *Frame* | Rata-rata FPS | Waktu *Frame* UI & Raster | Jumlah *Jank* ($> 16{,}6\text{ ms}$) | Status |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| Sesi 1 (Transisi Awal) | *Frame* 1791 – 1827 | **59 FPS** | UI: 1–6 ms \| Raster: 8–15 ms | 1 *frame* ringan (~19 ms) | **STABIL** |
+| Sesi 2 (Navigasi Aktif) | *Frame* 1983 – 2018 | **59 FPS** | UI: 1–6 ms \| Raster: 4–11 ms | **0 *frame* (Nol *Jank*)** | **OPTIMAL** |
+
+> **[Penanda Gambar 5]** *Hasil Profiling Flutter DevTools Performance (Sesi 2 — Rata-rata 59 FPS dengan 0 Jank Frame)* — merujuk pada berkas bukti `Screenshot 2026-12-12 104608.png`.
+
+Berdasarkan Tabel 5 dan Gambar 5, **mySiklus** mampu mempertahankan rata-rata *frame rate* konstan sebesar **59 FPS** pada kedua sesi. Pada Sesi 1 hanya terdeteksi 1 *slow frame* ringan pada *frame* 1801 (~19 ms) saat transisi inisialisasi komponen awal, sedangkan pada Sesi 2 seluruh *frame* UI (1–6 ms) dan Raster (4–11 ms) berada jauh di bawah ambang batas 60 FPS ($16{,}6\text{ ms}$ per *frame*) dengan **0 *jank frame***. Hal ini membuktikan bahwa pemisahan *state* menggunakan Riverpod dan kustomisasi kalender `TableCalendar` tidak menimbulkan beban *rebuild* berlebih pada *UI thread* maupun GPU.
+
+Selanjutnya, pemantauan efisiensi memori dilakukan pada rentang waktu 10:47:31 hingga 10:48:11 WIB selama perpindahan layar aktif dan proses inisialisasi Supabase. Ringkasan hasil *Memory Profiler* disajikan pada Tabel 6 dan Gambar 6.
+
+**Tabel 6.** Hasil *Profiling* Efisiensi Memori (Flutter DevTools — *Memory*)
+
+| Parameter Memori | Hasil Pengamatan (Vivo V2110) | Interpretasi Teknis |
+| :--- | :--- | :--- |
+| Total Memori Proses (*RSS*) | **Stabil pada kisaran ~215 – 225 MB** | Grafik datar tanpa lonjakan ekstrem; efisien untuk proses Android 64-bit. |
+| Alokasi Objek Dart (*Dart Heap*) | **Sangat ringan pada kisaran ~20 – 35 MB** | Korpus 12 artikel NLP & *state* kalender menggunakan memori sangat minim. |
+| Aktivitas *Garbage Collection* (GC) | **Berjalan periodik & terkendali** | Objek sementara dibersihkan secara normal tanpa penumpukan di memori. |
+| Indikasi *Memory Leak* | **Tidak ditemukan (0 kebocoran)** | Tidak terdapat tren kenaikan kurva memori secara terus-menerus. |
+| Log Inisialisasi *Backend* | **Supabase berhasil diinisialisasi** | Koneksi klien ke Supabase berjalan sukses tanpa *exception* di konsol. |
+
+> **[Penanda Gambar 6]** *Hasil Profiling Flutter DevTools Memory (Stabilitas RSS ~215–225 MB dan Dart Heap ~20–35 MB Tanpa Memory Leak)* — merujuk pada berkas bukti `Screenshot 2026-12-12 104816.png`.
+
+### 3.4 Pembahasan dan Perbandingan dengan Penelitian Terdahulu
+
+Hasil pengujian **mySiklus** menunjukkan peningkatan kapabilitas yang signifikan dibandingkan penelitian terdahulu dalam ranah sistem pendukung ibadah dan pelacakan siklus wanita. Jika dibandingkan dengan sistem pakar web karya Syarof dkk. [1] yang menggunakan *Forward Chaining* berbasis *decision tree* serta aplikasi *Haid Tracker* karya Rizki dkk. [2] yang mengombinasikan *Forward Chaining* dan *Certainty Factor* untuk diagnosis gangguan medis klinis, **mySiklus** menawarkan paradigma yang berbeda melalui pendekatan *Information Retrieval* berbasis TF-IDF dan *Cosine Similarity*. Pendekatan ini membebaskan pengguna dari alur pertanyaan biner yang kaku dan memungkinkan pencarian rujukan kitab Mazhab Syafi'i menggunakan kueri bahasa Indonesia sehari-hari secara instan (`0,183 ms`) serta tetap dapat beroperasi secara luring (*offline-first*) tanpa ketergantungan pada server web [7].
+
+Dari aspek arsitektur dan performa perangkat lunak *mobile*, capaian *rendering* **mySiklus** sebesar **59 FPS** (UI 1–6 ms; Raster 4–11 ms) dengan *Dart Heap* ~20–35 MB dan *RSS* ~220 MB sejalan dengan hasil *profiling* Kartika dan Priyawati [6] pada aplikasi absensi berbasis Flutter dan Supabase yang juga mencapai 59–60 FPS ($\le 16\text{ ms}$), namun dengan konsumsi *RSS* yang lebih rendah dibandingkan rentang 302–337,8 MB pada aplikasi berbasis kamera dan GPS tersebut. Keunggulan ini diperoleh karena komputasi vektor TF-IDF pada 12 artikel korpus fikih telah diprakomputasi di memori dengan jejak alokasi yang sangat kecil, sehingga tidak membebani *UI thread* saat navigasi berlangsung.
+
+Lebih lanjut, temuan perbaikan *bug* pra-*profiling* pada sinkronisasi `SharedPreferences` dan validasi *state* di `mySiklus` memperkuat bukti empiris dari studi pengujian perangkat lunak terkini [10]–[16]. Penelitian Nasir dkk. [13] menunjukkan bahwa lemahnya validasi input dan ketidaksinkronan data dapat menurunkan tingkat keberhasilan fungsi sistem hingga 53,85%, sementara Putri dan Susanto [14], Langit dkk. [15], serta Megawati dkk. [16] menegaskan pentingnya pengujian batas nilai (*Boundary Value Analysis*) dan partisi ekuivalen (*Equivalence Partitioning*) untuk menjaga integritas data—prinsip yang relevan pada batasan fikih 24 jam dan 15 hari di **mySiklus**. Dengan terpenuhinya kelayakan fungsional dan efisiensi performa perangkat keras pada tahap ini, pengembangan selanjutnya dapat diarahkan pada perluasan kamus sinonim istilah fikih (seperti pemetaan *"cairan putih"* ke *"qashshah baidha'"*) untuk mendorong *Top-1 Accuracy* melampaui 88,24%, serta pelaksanaan evaluasi *usability* menggunakan *System Usability Scale* (SUS) terhadap 20–30 responden muslimah sebagaimana standar pengujian penerimaan pengguna pada penelitian [17], [18].
+
 ---
 
-### Catatan Daftar Referensi Sementara (Terkutip di Bab 1 & Bab 2)
+### Catatan Daftar Referensi Sementara (Terkutip di Bab 1, Bab 2, & Bab 3)
 * `[1]` A. Z. Syarof, E. D. Astuti, and M. F. Asnawi, "Aplikasi Sistem Pakar Penentu Hukum Darah Kewanitaan dengan Menggunakan Metode Forward Chaining," *J. Econ. Bus. Eng. (JEBE)*, vol. 3, no. 2, pp. 311–320, Apr. 2022.
 * `[2]` D. A. Rizki, Supriyono, F. Wibowo, and M. Hamka, "Sistem Pemantau Siklus Haid Sebagai Media Manajemen Kesehatan Reproduksi Menggunakan Metode Forward Chaining dan Certainty Factor," *Bull. Comput. Sci. Res.*, vol. 6, no. 3, pp. 920–930, Apr. 2026.
 * `[3]` F. A. Bachtiar, R. I. Rokhmawati, F. Pradana, and I. Y. Habibie, "Evaluasi Usability Aplikasi Elektronik-Kesehatan Ibu dan Anak (e-KIA)," *J. Teknol. Inf. dan Ilmu Komput. (JTIIK)*, vol. 8, no. 6, pp. 1277–1286, Dec. 2021.
@@ -160,4 +266,10 @@ c. **Pengujian Performa UI dan Memori pada Perangkat Fisik:** Aplikasi dijalanka
 * `[10]` T. Iffatunadia, R. A. Sukamto, and A. Wahyudin, "Penerapan Automated Black Box Testing pada Sistem Monitoring Pembangunan Sekolah Menggunakan Katalon Studio," *J. Sist. Komput. dan Inform. (JSON)*, vol. 8, no. 1, pp. 251–263, Sep. 2026.
 * `[11]` M. R. Maulana, E. B. Susanto, and P. A. Christianto, "Pengujian Black Box dengan Teknik Equivalence Partitioning pada Aplikasi Monitoring Pemberian Obat Filariasis Berbasis Android," *KLIK: Kajian Ilmiah Informatika dan Komputer*, vol. 4, no. 4, pp. 2179–2187, Feb. 2024.
 * `[12]` P. Ratwiyanti, A. Ismono, and A. D. Rahmani, "Implementation of Equivalence Partitioning Techniques and ISO/IEC 25010 Functional Suitability Standards for Testing SCM Applications in Small-Scale Automotive Industries," *Edu Komputika J.*, vol. 11, no. 2, pp. 147–156, Dec. 2024.
+* `[13]` M. Nasir et al., "Implementasi Equivalence Partitioning Testing pada Fitur Booking dan Jadwal Website Praktik Gigi Mandiri drg. Susilawati," *STRING (Satuan Tulisan Riset dan Inovasi Teknologi)*, vol. 9, no. 3, pp. 371–381, Apr. 2025.
+* `[14]` C. E. E. S. Putri and A. Susanto, "Feasibility Analysis of Bengkel Koding Website Using Black Box Testing and Boundary Value Analysis," *Sinkron: J. dan Penelit. Tek. Inform.*, vol. 8, no. 2, pp. 764–776, Apr. 2024.
+* `[15]` M. S. R. Langit, A. Voutama, and A. A. Ridha, "Black Box Testing pada Website Sistem Perpustakaan Menggunakan Metode Equivalence Partitioning dan Analisis Boundary Value," *STRING (Satuan Tulisan Riset dan Inovasi Teknologi)*, vol. 8, no. 3, pp. 355–364, Apr. 2024.
+* `[16]` C. D. Megawati, N. D. Miwa, and B. R. P. D. Palevi, "Black Box Testing of the 'Hybrid Engine' Application Using Boundary Value Analysis Technique," *Sinkron: J. dan Penelit. Tek. Inform.*, vol. 7, no. 2, pp. 923–938, Apr. 2023.
+* `[17]` N. P. Saputra and N. R. D. P. Astuti, "Penerapan Metode Extreme Programming dalam Aplikasi E-Rapor Kurikulum 2013 Berbasis Web," *KLIK: Kajian Ilmiah Informatika dan Komputer*, vol. 4, no. 1, pp. 574–582, Aug. 2023.
+* `[18]` R. A. Malik and M. R. Frimadani, "UI/UX Analysis and Design Development of Less-ON Digital Startup Prototype by Using Lean UX," *Jurnal RESTI (Rekayasa Sistem dan Teknologi Informasi)*, vol. 6, no. 6, pp. 958–965, Dec. 2022.
 * `[TODO: Sitasi TF-IDF]` — Referensi algoritma TF-IDF, *Cosine Similarity*, dan metrik evaluasi *Information Retrieval* (akan ditambahkan pada tahap finalisasi daftar pustaka).
